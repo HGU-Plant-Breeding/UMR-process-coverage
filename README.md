@@ -89,7 +89,8 @@ grep removes mito and chloro windows
 awk command sets every window that has less than 3x coverage to 0, every window that has less than 10 to 1 and everything else to 2
 bedGraphPack combines neighboring windows with the same coverage
 
-```grep chr ${WD}/${SEED}_genomecov_cpm.bedgraph | \
+```
+grep chr ${WD}/${SEED}_genomecov_cpm.bedgraph | \
 	awk -v F=${FAC} -v CO=${CUTOFF} 'BEGIN { OFS = "\t"} {if($4<=3*F) print $1,$2,$3,0; else if($4<CO) print $1,$2,$3,1; else print $1,$2,$3,2}' | \
 	bedGraphPack stdin ${WD2}/${SEED}_filtered_cpm_012.bedgraph
 ```
