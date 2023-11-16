@@ -10,7 +10,7 @@ Pipeline for processing UMR Data for differential methylation analysis
 ## 4. Converting bam to bed
 - Remove unpaired, unmapped, PCR-dup, supplementary, secondary
 
-'samtools view -h -F3340 ../mark_dup/${SEED}_dedup.bam'
+´samtools view -h -F3340 ../mark_dup/${SEED}_dedup.bam´
 
 	- sort by coordinate
 	  samtools sort -@4 -n
