@@ -101,6 +101,7 @@ A bit more sophisitcated would be to set a minor allel frequence of like 5% of a
 `ucsc-tools/bigWigToBedGraph bigwig/all_genomecov.bigwig stdout | awk 'BEGIN {OFS="\t"} {if(>=100) print $1,$2,$3,1; else print $1,$2,$3,0}' | ucsc-tools/bedGraphPack stdin stdout > all_genomecov_with0.windows`
 
  with removing windows smaller than 50bp
+ 
 `awk 'BEGIN {OFS= "\t"} {if($4>100) print $1,$2,$3,1}' all_genomecov.bedgraph | ../ucsc-tools/bedGraphPack stdin stdout | awk 'BEGIN {OFS= "\t"} {if($3-$2>50 ) print $0}' `
 
  to add 0 windows run
