@@ -18,7 +18,7 @@ Makes ure to index the reference first with
 
 `bwa-mem2 index PN40024.v4.REF.fasta`
 
-Then normal bwa paired end calling
+Then normal bwa paired end calling. Followed by coordinate sorting to enable deduplication afterwards
 
 ```
 bwa-mem2 mem -t 8 ${WD}/ref/PN40024.v4.REF.fasta \
