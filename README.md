@@ -3,9 +3,42 @@ Pipeline for processing UMR Data for differential methylation analysis
 
 ## 1. Trimmomatic
 
+Trim Illumina Adapters from raw sequencing reads. The provided script ran on a different server so might require some adjustments.
+Pretty much default trimmomatic except this one uses Nextera instead of TruSeq since this is what is used for UMR-seq
+
+```
+java -jar trimmomatic.jar PE -threads 12 -phred33 ${SEED}_L003_R1.fastq.gz ${SEED}_H3WGVDSX5_L003_R2.fastq.gz -baseout ${WD}/trim/${SEED}.fq.gz \
+ILLUMINACLIP:/mnt/tools/trimmomatic/share/trimmomatic-0.39-2/adapters/NexteraPE-PE.fa:2:30:10:8:true \
+LEADING:3 TRAILING:3 SLIDINGWINDOW:4:15 MINLEN:36
+```
+
 ## 2. BWA
 
+Makes ure to index the reference first with
+
+`bwa-mem2 index PN40024.v4.REF.fasta`
+
+Then normal bwa paired end calling
+
+```
+bwa-mem2 mem -t 8 ${WD}/ref/PN40024.v4.REF.fasta \
+${WD}/trim/${SEED}_1P.fq.gz ${WD}/trim/${SEED}_2P.fq.gz | \
+samtools sort -@ 4 -o ${WD}/map/${SEED}.bam
+```
+
 ## 3. Markdup
+
+Use Picard to remove PCR-duplicates from data, based on same mapping coordinates
+Maybe unneccesary but I set it to remove PCR-duplicates and not just flag them.
+Maybe it makes more sense to call `Mark Duplicates` from within GATK since they are now one toolset
+
+```
+picard MarkDuplicates \
+-I ${WD}/map/${SEED}.bam \
+-O ${WD}/mark_dup/${SEED}_dedup.bam \
+-M ${WD}/mark_dup/${SEED}_dedup.stats \
+-ASO coordinate -REMOVE_DUPLICATES true
+```
 
 ## 4. Converting bam to bed
 ### Remove unpaired, unmapped, PCR-dup, supplementary, secondary
