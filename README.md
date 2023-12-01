@@ -107,6 +107,12 @@ awk '{OFS="\t"} {print $0,1}' ../totcov/all_genomecov.windows | bedtools genomec
 
 first bit only necessary if coverage column was removed
 
+Last part requires a `.size` file. This file is 1st column chromosome name, 2nd column length of contig
+Easiest to do from the genome fasta itself with `bioawk`
+
+```
+bioawk -c fastx '{print $name, length($seq)}' PN40024.v4.REF.fasta
+```
 
 ## 6. Normalize bedgraphs per sample
 Define the normalization factor which ist kind of counts per 10 million to get an int instead of a float
