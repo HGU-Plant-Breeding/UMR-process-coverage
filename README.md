@@ -86,6 +86,28 @@ use bedtools to get coverage windows that will be pretty small (1-5 bases)
 
 `bedtools genomecov -i all_redefine.bed -g PN40024.v4.REF.size -bga > all_genomecov.bedgraph`
 
+### Make differential coverage windows from pileup of all samples
+Only accept windows that have at least 100x coverage across all samples
+A bit more sophisitcated would be to set a minor allel frequence of like 5% of all samplesand accept only windows that have a significant coverage in at least the MAF number of samples, but the quick'n'dirty method worked for now
+
+```
+ucsc-tools/bigWigToBedGraph bigwig/all_genomecov.bigwig stdout | awk 'BEGIN {OFS="\t"} {if(>=100) print $1,$2,$3,1; else print $1,$2,$3,0}' | ucsc-tools/bedGraphPack stdin stdout > all_genomecov_with0.windows
+```
+
+ with removing windows smaller than 50bp
+ 
+```
+awk 'BEGIN {OFS= "\t"} {if($4>100) print $1,$2,$3,1}' all_genomecov.bedgraph | ../ucsc-tools/bedGraphPack stdin stdout | awk 'BEGIN {OFS= "\t"} {if($3-$2>50 ) print $0}'
+```
+
+ to add 0 windows run
+```
+awk '{OFS="\t"} {print $0,1}' ../totcov/all_genomecov.windows | bedtools genomecov -i - -g ../../PN40024.v4.REF.size -bga >all_genomecov.windows
+```
+
+first bit only necessary if coverage column was removed
+
+
 ## 6. Normalize bedgraphs per sample
 Define the normalization factor which ist kind of counts per 10 million to get an int instead of a float
 
@@ -128,22 +150,7 @@ grep chr ${WD}/${SEED}_genomecov_cpm.bedgraph | \
 	bedGraphPack stdin ${WD2}/${SEED}_filtered_cpm_012.bedgraph
 ```
 
-## 8. Make differential coverage windows from pileup of all samples
-Only accept windows that have at least 100x coverage across all samples
-A bit more sophisitcated would be to set a minor allel frequence of like 5% of all samplesand accept only windows that have a significant coverage in at least the MAF number of samples, but the quick'n'dirty method worked for now
-
-`ucsc-tools/bigWigToBedGraph bigwig/all_genomecov.bigwig stdout | awk 'BEGIN {OFS="\t"} {if(>=100) print $1,$2,$3,1; else print $1,$2,$3,0}' | ucsc-tools/bedGraphPack stdin stdout > all_genomecov_with0.windows`
-
- with removing windows smaller than 50bp
- 
-`awk 'BEGIN {OFS= "\t"} {if($4>100) print $1,$2,$3,1}' all_genomecov.bedgraph | ../ucsc-tools/bedGraphPack stdin stdout | awk 'BEGIN {OFS= "\t"} {if($3-$2>50 ) print $0}' `
-
- to add 0 windows run
-`awk '{OFS="\t"} {print $0,1}' ../totcov/all_genomecov.windows | bedtools genomecov -i - -g ../../PN40024.v4.REF.size -bga >all_genomecov.windows`
-
-first bit only necessary if coverage column was removed
-
-## 9. Overlay coverage of individual samples on windows defined in 8 to have the same windows for all samples
+## 8. Overlay coverage of individual samples on windows defined in 8 to have the same windows for all samples
 Collects the counts of of reads in from file b into the windows of a
 better than closest as that will match with the closest window even if there is no overlap
 `-a` is the sample were the features are grouped into
@@ -153,7 +160,7 @@ better than closest as that will match with the closest window even if there is 
 
 `bedtools intersect -a ${WD}/all_genomecov.windows -b ${ID}/${SEED}_redefine.bed -wa -c > ${WD}/${SEED}_totalcov.bedgraph`
 
-## 10. Use FPKM like metrics to account for different size of windows
+## 9. Use FPKM like metrics to account for different size of windows
 Count number of reads for sample
 
 `R=$(wc -l ${ID}/${SEED}_redefine.bed | cut -d " " -f1)`
@@ -162,12 +169,12 @@ If there is any coverage in the window then multiply count by 1 billion and divi
 
 `awk -v R=${R} 'BEGIN { OFS = "\t"} {if ( (($4*1000000000)/(R*($3-$2)))>1 ) print $1,$2,$3,(($4*1000000000)/(R*($3-$2))); else print $1,$2,$3,0}' ../${SEED}_totalcov.bedgraph > ${WD}/${SEED}_FPKM_01.bedgraph`
 
-## 10.b) Alternatively make a 0 1 Format instead to have a grm like matrix later that can be loaded into plink
+## 9.b) Alternatively make a 0 1 Format instead to have a grm like matrix later that can be loaded into plink
 ```R=$(wc -l ${ID}/${SEED}_redefine.bed | cut -d " " -f1)
 awk -v R=${R} 'BEGIN { OFS = "\t"} {if ( (($4*1000000000)/(R*($3-$2)))>1 ) print $1,$2,$3,1; else print $1,$2,$3,0}' ../${SEED}_totalcov.bedgraph > ${WD}/${SEED}_FPKM_01.bedgraph
 ```
 
-## 11. Collect all the samples into one big matrix now that they are normalized and have the same dimensions across all samples
+## 10. Collect all the samples into one big matrix now that they are normalized and have the same dimensions across all samples
 get names and files from from list. 
 "Useful" samples are the ones left over after removing non-Riesling, replicated Rieslings and same Riesling before and after tissue culture
 
@@ -180,7 +187,7 @@ bedtools unionbedg -header -names ${NAMES} \
 -i ${FILES} > ../make_matrix/all_Ries_no-rep_only_FPKM.bedgraph
 ```
 
-## 12. Simplify matrix and put it all in a genomic relationship matrix format
+## 11. Simplify matrix and put it all in a genomic relationship matrix format
 ```
 echo "*****Remove rare windows (minor allele freq 5%)*****"
 #Remove Variants that occur in less than 5% of all samples (minor allele frequency)
